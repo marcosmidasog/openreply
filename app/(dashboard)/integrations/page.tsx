@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 
-type Key = { id: string; name: string; expiresAt: string; revokedAt: string | null };
+type Key = { id: string; name: string; scopes: string[]; expiresAt: string; revokedAt: string | null };
+
+const MCP_URL = "https://dm.marcosmidas.com/api/mcp";
 
 export default function IntegrationsPage() {
   const { t, locale } = useI18n();
@@ -13,6 +15,9 @@ export default function IntegrationsPage() {
   const [token, setToken] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [canWrite, setCanWrite] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const mcpUrl = MCP_URL;
 
   async function load() {
     const response = await fetch("/api/integrations/keys");
@@ -24,12 +29,15 @@ export default function IntegrationsPage() {
   useEffect(() => { void Promise.resolve().then(load).catch(e => setNotice(e.message)); }, []);
 
   async function create() {
-    if (!window.confirm(t("Create a read-only workspace key for {days} days? Anyone with this key can read your campaigns.", { days }))) return;
+    const warning = canWrite
+      ? `¿Crear una clave de ${days} días que puede crear, editar y pausar campañas? Quien la tenga podrá cambiar tus campañas.`
+      : t("Create a read-only workspace key for {days} days? Anyone with this key can read your campaigns.", { days });
+    if (!window.confirm(warning)) return;
     setBusy(true); setToken(""); setNotice("");
     try {
       const response = await fetch("/api/integrations/keys", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, days, scopes: ["campaigns:read"] }),
+        body: JSON.stringify({ name, days, scopes: canWrite ? ["campaigns:read", "campaigns:write"] : ["campaigns:read"] }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -53,7 +61,17 @@ export default function IntegrationsPage() {
 
   return <div className="mx-auto max-w-4xl space-y-6 p-6">
     <h1 className="text-2xl font-semibold">{t("API & MCP")}</h1>
-    <p className="text-muted">{t("Workspace-scoped, read-only keys. No key can modify campaigns or send messages. Only admins and owners can manage keys.")}</p>
+    <section className="panel space-y-3 rounded-xl p-5">
+      <h2 className="font-display text-2xl font-semibold text-accent">Conectar con Claude</h2>
+      <p className="text-sm text-muted">En Claude (web, escritorio o móvil): Ajustes → Conectores → Añadir conector personalizado. Pega esta URL y pulsa Conectar; te pedirá entrar aquí y darle permiso. Claude podrá ver, crear, editar, pausar y reactivar campañas, pero no borrarlas.</p>
+      <div className="flex gap-2">
+        <input readOnly value={mcpUrl} aria-label="URL del conector" className="w-full rounded-lg border border-border bg-background p-2 font-mono text-sm" />
+        <button onClick={() => navigator.clipboard.writeText(mcpUrl).then(() => setCopied(true)).catch(() => undefined)} className="rounded-lg bg-accent px-4 text-sm font-semibold text-background hover:bg-accent-hover">{copied ? "Copiada" : "Copiar"}</button>
+      </div>
+      <p className="text-xs text-muted">Cada conexión aparece abajo como «… (conector)». Revócala para desconectar.</p>
+    </section>
+    <h2 className="pt-2 text-lg font-semibold">Claves manuales</h2>
+    <p className="text-muted">Para otras apps que usan una clave fija. Solo los administradores y propietarios pueden gestionarlas.</p>
     {notice && <p role="status">{notice}</p>}
     <section className="space-y-3 rounded border border-border p-4">
       <label className="block">{t("Key name")}<input maxLength={100} disabled={busy} className="w-full rounded border border-border p-2" value={name} onChange={e => setName(e.target.value)} /></label>
@@ -61,6 +79,7 @@ export default function IntegrationsPage() {
         {[30, 60, 90].map(value => <option key={value} value={value}>{t("{days} days", { days: value })}</option>)}
       </select></label>
       <p className="text-sm text-muted">{t("Applies only to new keys. Existing expiration dates do not change.")}</p>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={busy} checked={canWrite} onChange={e => setCanWrite(e.target.checked)} />Permitir crear, editar, pausar y reactivar campañas</label>
       <button disabled={busy || !name.trim()} onClick={create} className="rounded bg-accent px-4 py-2 text-background disabled:opacity-50">{t("Create key for {days} days", { days })}</button>
       {token && <div role="status" className="space-y-2">
         <p>{t("Shown once. Store securely; never put keys in URLs, screenshots or GitHub.")}</p>
@@ -71,13 +90,13 @@ export default function IntegrationsPage() {
     </section>
     <section className="space-y-3">{keys.map(key => <div key={key.id} className="rounded border border-border p-4">
       <strong>{key.name}</strong>
-      <p className="text-sm">campaigns:read · {t("Expires: {date}", { date: new Date(key.expiresAt).toLocaleDateString(locale) })}</p>
+      <p className="text-sm">{key.scopes?.includes("campaigns:write") ? "Lectura y edición" : "Solo lectura"} · {t("Expires: {date}", { date: new Date(key.expiresAt).toLocaleDateString(locale) })}</p>
       {key.revokedAt ? <span>{t("Revoked")}</span> : <button disabled={busy} onClick={() => revoke(key)} className="text-red-500">{t("Revoke key")}</button>}
     </div>)}</section>
     <section className="space-y-2 text-sm">
       <h2 className="font-semibold">{t("Connection")}</h2>
       <p>MCP: <code>/api/mcp</code> · REST: <code>/api/v1/campaigns</code></p>
-      <p>{t("Streamable HTTP with an Authorization: Bearer header. This server does not provide OAuth; use a client that supports custom headers.")}</p>
+      <p>Streamable HTTP. Claude se conecta con OAuth; otras apps pueden usar una clave con la cabecera Authorization: Bearer.</p>
       <p>{t("Campaign lists are limited to 100. Use get_campaign for complete settings and destination links; clicks are raw requests, not unique recipients.")}</p>
     </section>
   </div>;

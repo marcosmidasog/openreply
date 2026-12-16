@@ -114,8 +114,13 @@ describe("key management", () => {
 describe("read-only MCP and REST", () => {
   it("advertises only scoped read-only tools", async () => {
     expect(listTools({ ...context, scopes: [] })).toEqual([]);
-    expect(listTools(context).map(tool => tool.name)).toEqual(["list_campaigns", "get_campaign", "get_campaign_stats"]);
+    expect(listTools(context).map(tool => tool.name)).toEqual(["list_campaigns", "get_campaign", "get_campaign_stats", "list_instagram_accounts", "list_recent_posts"]);
     expect(listTools(context).every(tool => tool.annotations.readOnlyHint)).toBe(true);
+    const writer = { ...context, scopes: ["campaigns:read", "campaigns:write"] };
+    expect(listTools(writer).map(tool => tool.name)).toEqual(expect.arrayContaining(["create_campaign", "update_campaign", "pause_campaign", "resume_campaign"]));
+    expect(listTools(writer).find(tool => tool.name === "pause_campaign")?.annotations.readOnlyHint).toBe(false);
+    await expect(callTool(context, "pause_campaign", { id: "test" })).rejects.toMatchObject({ status: 403 });
+    await expect(callTool(writer, "pause_campaign", {})).rejects.toMatchObject({ status: 400 });
     await expect(callTool(context, "create_draft", {})).rejects.toMatchObject({ status: 404 });
     await expect(callTool({ ...context, scopes: [] }, "get_campaign", { id: "test" })).rejects.toMatchObject({ status: 403 });
   });

@@ -2,12 +2,22 @@ import { z } from "zod";
 import { authenticateService } from "@/lib/integrations/auth";
 import { apiError, ApiError, checkOrigin, readJson } from "@/lib/integrations/http";
 import { callTool, listTools } from "@/lib/integrations/mcp";
+import { getBaseUrl } from "@/lib/env";
+
+// A 401 tells MCP clients such as Claude where to start the OAuth sign-in.
+function mcpError(error: unknown) {
+  const response = apiError(error);
+  if (response.status === 401) {
+    response.headers.set("WWW-Authenticate", `Bearer resource_metadata="${getBaseUrl().replace(/\/$/, "")}/.well-known/oauth-protected-resource"`);
+  }
+  return response;
+}
 
 const versions = ["2025-03-26", "2025-06-18", "2025-11-25"];
 const rpcSchema = z.object({ jsonrpc: z.literal("2.0"), id: z.union([z.string(), z.number()]).optional(), method: z.string(), params: z.unknown().optional() });
 export async function GET(request: Request) {
   try { checkOrigin(request); await authenticateService(request); return new Response(null, { status: 405, headers: { Allow: "POST" } }); }
-  catch (error) { return apiError(error); }
+  catch (error) { return mcpError(error); }
 }
 export async function POST(request: Request) {
   try {
@@ -29,7 +39,7 @@ export async function POST(request: Request) {
       const params = z.object({ protocolVersion: z.string(), capabilities: z.object({}).passthrough(), clientInfo: z.object({ name: z.string(), version: z.string() }).passthrough() }).safeParse(rpc.params);
       if (!params.success) return Response.json({ jsonrpc: "2.0", id: rpc.id, error: { code: -32602, message: "Invalid initialize parameters" } });
       result = { protocolVersion: versions.includes(params.data.protocolVersion) ? params.data.protocolVersion : versions.at(-1),
-        capabilities: { tools: { listChanged: false } }, serverInfo: { name: "openreply", version: "1.0.0" }, instructions: "Read-only and workspace-scoped. No tool can modify campaigns or send messages." };
+        capabilities: { tools: { listChanged: false } }, serverInfo: { name: "midas-dm", version: "1.1.0" }, instructions: context.scopes.includes("campaigns:write") ? "Midas DM: Instagram comment-to-DM campaigns for this workspace. You can read, create, edit, pause and resume campaigns; nothing can be deleted and no message is sent directly. Confirm with the user before creating or changing an active campaign." : "Read-only and workspace-scoped. No tool can modify campaigns or send messages." };
     } else if (rpc.method === "ping") result = {};
     else if (rpc.method === "tools/list") result = { tools: listTools(context) };
     else if (rpc.method === "tools/call") {
@@ -39,5 +49,5 @@ export async function POST(request: Request) {
       catch (error) { result = { isError: true, content: [{ type: "text", text: error instanceof ApiError ? error.message : "Internal tool error" }] }; }
     } else return Response.json({ jsonrpc: "2.0", id: rpc.id, error: { code: -32601, message: "Method not found" } });
     return Response.json({ jsonrpc: "2.0", id: rpc.id, result }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) { return apiError(error); }
+  } catch (error) { return mcpError(error); }
 }
