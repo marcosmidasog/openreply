@@ -13,7 +13,7 @@ type InvitePageProps = {
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
-    title: t("Accept Workspace Invitation - OpenReply"),
+    title: t("Accept Workspace Invitation - Midas DM"),
     robots: { index: false, follow: false },
   };
 }
@@ -40,11 +40,11 @@ export default async function InvitePage({ params }: InvitePageProps) {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-5 py-12">
-        <Link href="/" className="mb-8 text-sm font-bold text-cyan-100">
-          OpenReply
+        <Link href="/" className="mb-8 font-display text-3xl font-semibold text-accent">
+          Midas DM
         </Link>
         <section className="border border-white/10 bg-white/[0.035] p-8">
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-100">
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent">
             {t("Workspace invitation")}
           </p>
           <h1 className="mt-4 text-3xl font-black leading-tight text-white">

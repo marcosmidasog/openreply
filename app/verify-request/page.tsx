@@ -4,7 +4,7 @@ import Link from "next/link";
 export async function generateMetadata() {
   const { t } = await getI18n();
   return {
-    title: t("Check your email - OpenReply"),
+    title: t("Check your email - Midas DM"),
     description: t("A sign-in link was sent to your email."),
   };
 }
@@ -15,12 +15,12 @@ export default async function VerifyRequestPage() {
     <div className="min-h-screen flex items-center justify-center px-6">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-semibold text-foreground">
-            OpenReply
+          <h1 className="font-display text-5xl font-semibold tracking-wide text-accent">
+            Midas <span className="text-foreground">DM</span>
           </h1>
         </div>
 
-        <div className="panel rounded p-8 text-center">
+        <div className="panel rounded-xl p-8 text-center">
           <h2 className="text-lg font-semibold mb-2">{t("Check your email")}</h2>
           <p className="text-sm text-muted">
             {t("We sent you a secure sign-in link. Open it on this device to continue.")}

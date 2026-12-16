@@ -1,27 +1,29 @@
 @import "tailwindcss";
 
-/* ManyChat Alternative — Design System
+/* Midas DM — Design System
    Plain and functional. No gradients, glass, glow, or animation. */
 
 @theme inline {
-  --color-background: #ffffff;
-  --color-foreground: #18181b;
-  --color-surface: #f7f7f8;
-  --color-surface-hover: #efeff1;
-  --color-border: #e4e4e7;
-  --color-border-hover: #d4d4d8;
-  --color-muted: #71717a;
-  --color-accent: #f97316;
-  --color-accent-hover: #ea580c;
-  --color-success: #16a34a;
-  --color-error: #dc2626;
-  --color-warning: #d97706;
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Midas DM: dark theme from marcosmidas.com (black, gold, green). */
+  --color-background: #0a0a0a;
+  --color-foreground: #ece7df;
+  --color-surface: #131211;
+  --color-surface-hover: #1c1a18;
+  --color-border: #2a2724;
+  --color-border-hover: #3b3731;
+  --color-muted: #948d83;
+  --color-accent: #c9a84c;
+  --color-accent-hover: #dbbd68;
+  --color-success: #10bf7a;
+  --color-error: #f26d6d;
+  --color-warning: #e0a63a;
+  --font-sans: var(--font-outfit), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
   --font-mono: ui-monospace, monospace;
 }
 
 html {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {

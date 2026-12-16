@@ -1,0 +1,28 @@
+# Daily maintenance jobs for Midas DM.
+# Vercel ran these from vercel.json; on Railway GitHub calls them instead.
+# Needs the repository secret CRON_SECRET (same value as on Railway).
+name: Daily jobs
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: https://dm.marcosmidas.com
+    steps:
+      - name: Refresh tokens, attach next reels, snapshot followers
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          for job in refresh-tokens attach-next-reel snapshot-followers; do
+            echo "::group::$job"
+            curl --fail-with-body --silent --show-error --max-time 120 \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "$APP_URL/api/cron/$job"
+            echo
+            echo "::endgroup::"
+          done

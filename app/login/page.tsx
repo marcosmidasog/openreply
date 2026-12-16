@@ -1,21 +1,11 @@
 import { EMAIL_PROVIDER_ID, signIn } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { getCampaignTemplate } from "@/lib/templates/campaign-templates";
-import { DemoNotice } from "@/components/demo-notice";
-import { isPublicDemoHost } from "@/lib/env";
-import { LogoMark } from "@/components/site/logo";
-import { siteClass } from "@/components/site/shell";
-import Link from "next/link";
-import { ArrowUpRightIcon, CaretLeftIcon } from "@/components/site/icons";
-import "../site.css";
-
-const GITHUB_URL = "https://github.com/diwenne/openreply";
-const SETUP_DOCS_URL = `${GITHUB_URL}/blob/main/docs/setup.md`;
 
 export async function generateMetadata() {
   const { t } = await getI18n();
   return {
-    title: t("Login - OpenReply"),
+    title: t("Login - Midas DM"),
     description: t("Sign in to manage Instagram comment-to-DM campaigns."),
   };
 }
@@ -30,34 +20,6 @@ export default async function LoginPage({
   }>;
 }) {
   const { t } = await getI18n();
-  if (await isPublicDemoHost()) {
-    return (
-      <div className={`${siteClass} auth`}>
-        <Link href="/" className="auth-back body-5">
-          <CaretLeftIcon /> Back to home
-        </Link>
-        <div className="auth-card">
-          <div>
-            <div className="auth-head">
-              <h1 className="heading-5">{t("Sign-in is off on this demo")}</h1>
-              <p className="body-6">
-                {t("This is the public demo — it doesn’t create real accounts or send DMs. To use OpenReply for real, clone it and run your own instance with your own Meta app and domain.")}
-              </p>
-            </div>
-            <a
-              href={SETUP_DOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-primary button-md"
-            >
-              {t("Clone it yourself")} <ArrowUpRightIcon />
-            </a>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const params = await searchParams;
   const checkEmail = params.checkEmail === "1";
   const selectedTemplate = getCampaignTemplate(params.template);
@@ -75,63 +37,50 @@ export default async function LoginPage({
   }
 
   return (
-    <div className={`${siteClass} auth`}>
-      <Link href="/" className="auth-back body-5">
-        <CaretLeftIcon /> Back to home
-      </Link>
-      <div style={{ width: "100%", maxWidth: 416 }}>
-        <DemoNotice variant="panel" />
-        <div className="auth-card">
-          <div>
-            <div className="auth-head">
-              <h1 className={checkEmail ? "heading-5" : "wordmark"} style={checkEmail ? undefined : { fontSize: 32, lineHeight: "40px" }}>
-                {checkEmail ? (
-                  t("Check your email")
-                ) : (
-                  <>
-                    <LogoMark className="wordmark-mark" />
-                    <span>OpenReply</span>
-                  </>
-                )}
-              </h1>
-              <p className="body-6">
-                {checkEmail
-                  ? t("We sent you a secure sign-in link. Open it on this device to continue.")
-                  : selectedTemplate
-                    ? t("Sign in to use the {name} template.", { name: selectedTemplate.title })
-                    : t("Sign in by email, then connect your Instagram professional account.")}
-              </p>
-            </div>
+    <main className="flex min-h-dvh items-center justify-center px-5 py-12">
+      <div className="w-full max-w-sm">
+        <p className="text-center font-display text-5xl font-semibold tracking-wide text-accent">
+          Midas <span className="text-foreground">DM</span>
+        </p>
+        <div className="panel mt-8 rounded-xl p-6 sm:p-8">
+          <h1 className="text-lg font-medium">
+            {checkEmail ? t("Check your email") : "Inicia sesión"}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            {checkEmail
+              ? t("We sent you a secure sign-in link. Open it on this device to continue.")
+              : selectedTemplate
+                ? t("Sign in to use the {name} template.", { name: selectedTemplate.title })
+                : t("Sign in by email, then connect your Instagram professional account.")}
+          </p>
 
-            {selectedTemplate && !checkEmail && (
-              <div className="notice body-6">
-                <span className="caption-4 muted">{t("Template selected")}</span>
-                <p className="body-4">{selectedTemplate.title}</p>
+          {!checkEmail && (
+            <form action={sendMagicLink} className="mt-6 space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="email" className="block text-sm font-medium">
+                  {t("Work email")}
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="tu@email.com"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm placeholder:text-muted focus:border-accent"
+                />
               </div>
-            )}
-
-            {!checkEmail && (
-              <form action={sendMagicLink}>
-                <div className="field">
-                  <label htmlFor="email">{t("Work email")}</label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="you@company.com"
-                    className="input"
-                  />
-                </div>
-                <button type="submit" className="btn btn-primary button-md">
-                  {t("Email me a magic link")}
-                </button>
-              </form>
-            )}
-          </div>
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-background transition-colors hover:bg-accent-hover"
+              >
+                {t("Email me a magic link")}
+              </button>
+            </form>
+          )}
         </div>
+        <p className="mt-6 text-center text-xs text-muted">marcosmidas.com</p>
       </div>
-    </div>
+    </main>
   );
 }
